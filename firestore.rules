@@ -1,0 +1,291 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid == 'kXWMieSjRVdbMFzwqsnhr0ugQ7q2';
+    }
+
+    function isOptionalHttpUrl(data, field) {
+      return !(field in data)
+        || (
+          data[field] is string
+          && data[field].size() <= 2048
+          && (
+            data[field].size() == 0
+            || data[field].matches('^https?://[^\\s]+$')
+          )
+        );
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidReleaseDate(data) {
+      return !('releaseDate' in data)
+        || (
+          data.releaseDate is string
+          && data.releaseDate.size() <= 10
+          && (
+            data.releaseDate.size() == 0
+            || data.releaseDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+          )
+        );
+    }
+
+    function isValidTags(tags) {
+      return tags is list
+        && tags.size() <= 12
+        && (tags.size() == 0 || (tags[0] is string && tags[0].size() <= 40));
+    }
+
+    function isValidFeaturedTags(data) {
+      return !('featuredTags' in data)
+        || (
+          data.featuredTags is list
+          && data.featuredTags.size() <= 3
+          && (data.featuredTags.size() == 0 || (data.featuredTags[0] is string && data.featuredTags[0].size() <= 40))
+        );
+    }
+
+    function isValidScreenshots(data) {
+      return !('screenshots' in data)
+        || (
+          data.screenshots is list
+          && data.screenshots.size() <= 10
+          && (
+            data.screenshots.size() == 0
+            || (
+              data.screenshots[0] is string
+              && data.screenshots[0].size() <= 2048
+              && data.screenshots[0].matches('^https?://[^\\s]+$')
+            )
+          )
+        );
+    }
+
+    function isValidObjectPosition(data) {
+      return !('objectPosition' in data)
+        || data.objectPosition in [
+          'center',
+          'top',
+          'bottom',
+          'left',
+          'right',
+          'left top',
+          'right top',
+          'left bottom',
+          'right bottom'
+        ];
+    }
+
+    function isOptionalOrderInt(data, field) {
+      return !(field in data)
+        || (data[field] is int && data[field] >= 0 && data[field] <= 10000);
+    }
+
+    function isOptionalHexColor(data, field) {
+      return !(field in data)
+        || (
+          data[field] is string
+          && data[field].size() == 7
+          && data[field].matches('^#[0-9a-fA-F]{6}$')
+        );
+    }
+
+    function isOptionalTimestamp(data, field) {
+      return !(field in data)
+        || data[field] is timestamp
+        || (
+          data[field] is int
+          && data[field] >= 0
+          && data[field] <= 9999999999999
+        );
+    }
+
+    function isValidAppItem(data, appId) {
+      return data.keys().hasAll([
+          'id',
+          'name',
+          'iconUrl',
+          'description',
+          'category',
+          'tags',
+          'status'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'name',
+          'iconUrl',
+          'heroUrl',
+          'posterUrl',
+          'cardUrl',
+          'screenshots',
+          'autoCropFromCover',
+          'objectPosition',
+          'lipColor',
+          'description',
+          'releaseDate',
+          'version',
+          'websiteUrl',
+          'githubUrl',
+          'userCountText',
+          'category',
+          'tags',
+          'heroTag',
+          'featuredTags',
+          'exploreTag',
+          'status',
+          'inHero',
+          'heroOrder',
+          'isFeatured',
+          'featuredOrder',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == appId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.iconUrl is string && data.iconUrl.size() <= 2048
+        && (data.iconUrl.size() == 0 || data.iconUrl.matches('^https?://[^\\s]+$'))
+        && isOptionalHttpUrl(data, 'heroUrl')
+        && isOptionalHttpUrl(data, 'posterUrl')
+        && isOptionalHttpUrl(data, 'cardUrl')
+        && isValidScreenshots(data)
+        && (!('autoCropFromCover' in data) || data.autoCropFromCover is bool)
+        && isValidObjectPosition(data)
+        && isOptionalHexColor(data, 'lipColor')
+        && data.description is string && data.description.size() <= 4000
+        && isValidReleaseDate(data)
+        && isOptionalString(data, 'version', 40)
+        && isOptionalHttpUrl(data, 'websiteUrl')
+        && isOptionalHttpUrl(data, 'githubUrl')
+        && isOptionalString(data, 'userCountText', 24)
+        && data.category in ['app', 'game']
+        && isValidTags(data.tags)
+        && isOptionalString(data, 'heroTag', 40)
+        && isValidFeaturedTags(data)
+        && isOptionalString(data, 'exploreTag', 40)
+        && data.status in ['live', 'upcoming', 'hidden']
+        && (!('inHero' in data) || data.inHero is bool)
+        && isOptionalOrderInt(data, 'heroOrder')
+        && (!('isFeatured' in data) || data.isFeatured is bool)
+        && isOptionalOrderInt(data, 'featuredOrder')
+        && isOptionalTimestamp(data, 'createdAt')
+        && isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+          'socialPlatform'
+        ])
+        && data.keys().hasOnly([
+          'socialPlatform',
+          'socialUrl',
+          'footerText',
+          'updatedAt'
+        ])
+        && data.socialPlatform in ['none', 'discord', 'x', 'instagram']
+        && isOptionalHttpUrl(data, 'socialUrl')
+        && isOptionalString(data, 'footerText', 160)
+        && isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    // --- Public Storefront Settings (single document) ---
+    match /settings/store {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isSignedIn()
+        && isAdmin()
+        && isValidStoreSettings(incoming());
+      allow delete: if isSignedIn() && isAdmin();
+    }
+
+    // --- Apps & Games Storefront Catalog ---
+    match /apps/{appId} {
+      // Public can read only non-hidden items; admin UID has full read access (including hidden).
+      allow get: if isValidId(appId) && (
+        (resource != null && existing().status in ['live', 'upcoming'])
+        || isAdmin()
+      );
+
+      allow list: if existing().status in ['live', 'upcoming'] || isAdmin();
+
+      // Strictly restricted to the single real Admin UID + full schema validation.
+      allow create: if isSignedIn()
+        && isAdmin()
+        && isValidId(appId)
+        && isValidAppItem(incoming(), appId);
+
+      allow update: if isSignedIn()
+        && isAdmin()
+        && isValidId(appId)
+        && isValidAppItem(incoming(), appId)
+        && (!('id' in existing()) || incoming().id == existing().id)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'id',
+          'name',
+          'iconUrl',
+          'heroUrl',
+          'posterUrl',
+          'cardUrl',
+          'screenshots',
+          'bannerUrl',
+          'autoCropFromCover',
+          'objectPosition',
+          'lipColor',
+          'description',
+          'releaseDate',
+          'version',
+          'websiteUrl',
+          'githubUrl',
+          'userCountText',
+          'category',
+          'tags',
+          'heroTag',
+          'featuredTags',
+          'exploreTag',
+          'status',
+          'inHero',
+          'heroOrder',
+          'isFeatured',
+          'featuredOrder',
+          'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn()
+        && isAdmin()
+        && isValidId(appId);
+    }
+  }
+}

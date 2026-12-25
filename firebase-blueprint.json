@@ -1,0 +1,188 @@
+{
+  "entities": {
+    "AppItem": {
+      "title": "AppItem",
+      "description": "A personal app or game entry displayed in the OkEight storefront.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique web link name matching /^[a-zA-Z0-9_-]+$/.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display title of the app or game.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "description": "Storefront section classification.",
+          "enum": ["app", "game"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Publication visibility status.",
+          "enum": ["live", "upcoming", "hidden"]
+        },
+        "description": {
+          "type": "string",
+          "description": "Concise description of the app or game.",
+          "maxLength": 4000
+        },
+        "version": {
+          "type": "string",
+          "description": "Optional version label.",
+          "maxLength": 40
+        },
+        "releaseDate": {
+          "type": "string",
+          "description": "Optional release date in YYYY-MM-DD format.",
+          "maxLength": 10,
+          "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded list of descriptive tags (max 12)."
+        },
+        "heroTag": {
+          "type": "string",
+          "description": "Optional single tag displayed inside the Hero category pill.",
+          "maxLength": 40
+        },
+        "featuredTags": {
+          "type": "array",
+          "description": "Optional up to 3 tags displayed inside the Featured split highlight pill."
+        },
+        "exploreTag": {
+          "type": "string",
+          "description": "Optional single tag displayed inside the Explore card pill.",
+          "maxLength": 40
+        },
+        "websiteUrl": {
+          "type": "string",
+          "description": "Optional public HTTPS/HTTP website URL.",
+          "maxLength": 2048
+        },
+        "githubUrl": {
+          "type": "string",
+          "description": "Optional GitHub repository HTTPS/HTTP URL.",
+          "maxLength": 2048
+        },
+        "userCountText": {
+          "type": "string",
+          "description": "Optional manual static user count string (e.g. 20M, 1.4K).",
+          "maxLength": 24
+        },
+        "iconUrl": {
+          "type": "string",
+          "description": "Normalized 1:1 icon URL or empty string for monogram fallback.",
+          "maxLength": 2048
+        },
+        "heroUrl": {
+          "type": "string",
+          "description": "Optional portrait hero carousel artwork URL, or single cover image URL when autoCropFromCover is enabled.",
+          "maxLength": 2048
+        },
+        "posterUrl": {
+          "type": "string",
+          "description": "Optional portrait featured poster URL.",
+          "maxLength": 2048
+        },
+        "cardUrl": {
+          "type": "string",
+          "description": "Optional landscape explore card URL.",
+          "maxLength": 2048
+        },
+        "screenshots": {
+          "type": "array",
+          "description": "Optional list of Play Store-style screenshot image URLs (max 10)."
+        },
+        "autoCropFromCover": {
+          "type": "boolean",
+          "description": "When true, Hero, Featured, and Explore views auto-crop from the single cover image (heroUrl)."
+        },
+        "objectPosition": {
+          "type": "string",
+          "description": "Focal point preset used with object-cover when cropping cover imagery.",
+          "enum": ["center", "top", "bottom", "left", "right", "left top", "right top", "left bottom", "right bottom"]
+        },
+        "lipColor": {
+          "type": "string",
+          "description": "Optional baked hex color (e.g. #1D5BFF) used for the Quick-Pick Visual Strip border and 3D bottom lip.",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "inHero": {
+          "type": "boolean",
+          "description": "Whether this item appears in the Home Hero carousel (max 4)."
+        },
+        "heroOrder": {
+          "type": "number",
+          "description": "Sort order inside the Home Hero carousel."
+        },
+        "isFeatured": {
+          "type": "boolean",
+          "description": "Whether this item appears in the Featured strip (max 8)."
+        },
+        "featuredOrder": {
+          "type": "number",
+          "description": "Sort order inside the Featured strip."
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Unix epoch millisecond creation timestamp."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Unix epoch millisecond last-update timestamp."
+        }
+      },
+      "required": ["id", "name", "iconUrl", "description", "category", "tags", "status"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Public storefront appearance settings controlled from OkEight Admin.",
+      "type": "object",
+      "properties": {
+        "socialPlatform": {
+          "type": "string",
+          "description": "Single header social link platform.",
+          "enum": ["none", "discord", "x", "instagram"]
+        },
+        "socialUrl": {
+          "type": "string",
+          "description": "External HTTPS/HTTP link for the chosen social platform.",
+          "maxLength": 2048
+        },
+        "footerText": {
+          "type": "string",
+          "description": "Short tagline shown in the public storefront footer.",
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Unix epoch millisecond last-update timestamp."
+        }
+      },
+      "required": ["socialPlatform"]
+    }
+  },
+  "firestore": {
+    "/apps/{appId}": {
+      "schema": {
+        "$ref": "#/entities/AppItem"
+      },
+      "description": "Catalog of personal apps and games. Public reads allowed only for live and upcoming entries; full reads and writes restricted strictly to admin UID kXWMieSjRVdbMFzwqsnhr0ugQ7q2."
+    },
+    "/settings/store": {
+      "schema": {
+        "$ref": "#/entities/StoreSettings"
+      },
+      "description": "Single storefront configuration document. Public get allowed; writes restricted strictly to admin UID kXWMieSjRVdbMFzwqsnhr0ugQ7q2."
+    }
+  }
+}

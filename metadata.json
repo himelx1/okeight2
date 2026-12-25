@@ -1,0 +1,6 @@
+{
+  "name": "OkEight",
+  "description": "Mobile-first PWA storefront for personal apps and games backed by Firebase Auth and Cloud Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
